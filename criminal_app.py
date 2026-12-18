@@ -24,6 +24,7 @@ load_dotenv(BASE_DIR / "secrets.env", override=True)
 
 QDRANT_PATH = BASE_DIR / "qdrant_db_cloud"
 MAPPINGS_PATH = BASE_DIR / "Data" / "processed" / "section_mappings.json"
+
 COLLECTION_NAME = "indian_criminal_laws_hybrid"
 
 GEMINI_KEY = os.getenv("GEMINI_API_KEY", "")
@@ -68,7 +69,6 @@ def load_mappings():
 
 
 mappings = load_mappings()
-
 
 # ---------------------------------------------------------
 # 4. SESSION STATE
@@ -910,6 +910,7 @@ elif page == "Legal Assistant":
     """, unsafe_allow_html=True)
 
 
+
 # ---------------------------------------------------------
 # 10. SECTION MAPPING
 # ---------------------------------------------------------
@@ -933,46 +934,59 @@ elif page == "Section Mapping":
         )
 
     else:
-        mapping_text = json.dumps(mappings, indent=2).lower()
-
         search_term = st.text_input(
             "Search for a section or legal provision",
             placeholder="Example: IPC 420, CrPC 154, IEA 65B"
         )
 
         if search_term:
+            parts = search_term.strip().upper().split()
+
+            act_mapping = {
+                "IPC": "IPC_to_BNS",
+                "CRPC": "CrPC_to_BNSS",
+                "IEA": "IEA_to_BSA"
+            }
+
+            selected_act = None
+            section_number = parts[-1]
+
+            if len(parts) > 1 and parts[0] in act_mapping:
+                selected_act = act_mapping[parts[0]]
+
             matches = []
 
-            def search_nested(data, path=""):
-                if isinstance(data, dict):
-                    for key, value in data.items():
-                        current_path = f"{path} → {key}" if path else str(key)
-
-                        if search_term.lower() in str(key).lower():
-                            matches.append(
-                                (current_path, value)
-                            )
-
-                        search_nested(value, current_path)
-
-                elif isinstance(data, list):
-                    for index, value in enumerate(data):
-                        search_nested(value, f"{path} → {index}")
-
-                elif search_term.lower() in str(data).lower():
-                    matches.append((path, data))
-
-            search_nested(mappings)
+            if selected_act:
+                results = mappings.get(selected_act, {}).get(section_number)
+                if results:
+                    matches = results
+            else:
+                for act, sections in mappings.items():
+                    results = sections.get(section_number, [])
+                    if results:
+                        matches.extend(
+                            results if isinstance(results, list) else [results]
+                        )
 
             if matches:
                 st.success(f"Found {len(matches)} matching result(s).")
 
-                for path, value in matches[:30]:
-                    with st.expander(path):
-                        if isinstance(value, (dict, list)):
-                            st.json(value)
-                        else:
-                            st.write(value)
+                for entry in matches:
+                    with st.container(border=True):
+                        col1, col2 = st.columns(2)
+
+                        with col1:
+                            st.caption(entry["old_act"])
+                            st.subheader(
+                                f"Section {entry['old_section']}"
+                            )
+                            st.write(entry["old_title"])
+
+                        with col2:
+                            st.caption(entry["new_act"])
+                            new_section = entry["new_title"].split(".")[0].strip()
+                            st.subheader(f"Section {new_section}")
+                            
 
             else:
                 st.info("No matching section was found.")
