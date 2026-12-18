@@ -22,7 +22,7 @@ st.set_page_config(
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / "secrets.env", override=True)
 
-QDRANT_PATH = BASE_DIR / "qdrant_db"
+QDRANT_PATH = BASE_DIR / "qdrant_db_cloud"
 MAPPINGS_PATH = BASE_DIR / "Data" / "processed" / "section_mappings.json"
 COLLECTION_NAME = "indian_criminal_laws_hybrid"
 

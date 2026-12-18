@@ -75,8 +75,7 @@ print("BGE-M3 embeddings loaded successfully!")
 # 3. QDRANT DATABASE
 # --------------------------------------------------
 
-QDRANT_DIR = str(BASE_DIR / "qdrant_db")
-
+QDRANT_DIR = str(BASE_DIR / "qdrant_db_cloud")
 collection_name = "indian_criminal_laws_hybrid"
 
 client = QdrantClient(path=QDRANT_DIR)

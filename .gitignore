@@ -1,7 +1,7 @@
-
 .env/
 __pycache__/
 *.pyc
 secrets.env
 qdrant_db/
+qdrant_db_backup/
 .streamlit/secrets.toml
